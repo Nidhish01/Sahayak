@@ -1,6 +1,14 @@
 # Raahi / राही
 
-Raahi helps a learner in Nalanda, Bihar answer a practical question. **“Where can I learn silai and still get home on time?”** A short conversation turns everyday Hindi, English or Hinglish into a shortlist using published entry routes and a one-way travel limit. This is the Raahi project for the Wispr Flow Build for Bharat challenge, hosted in the Sahayak repository.
+Raahi helps a learner in Nalanda, Bihar answer a practical question. **“Where can I learn silai and still get home on time?”** A short conversation turns a skill, schooling and a one-way travel limit into a shortlist using published entry routes. Choose a language in the page header to begin. This is the Raahi project for the Wispr Flow Build for Bharat challenge, hosted in the Sahayak repository.
+
+## Languages and voice
+
+The picker offers all 22 languages in India's Eighth Schedule, plus Bhojpuri and English. The choices are Assamese, Bengali, Bhojpuri, Bodo, Dogri, English, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu and Urdu. India also has languages outside this list. [Eighth Schedule language list](https://www.mha.gov.in/web/sites/default/files/2022-10/LanguagesintheEighthSchedule%5B1%5D.pdf)
+
+English and Hindi support the original free-form interview, including Hinglish. The other 22 choices offer a guided interview with local course descriptions, common terms and numerals, and one-tap replies. Change languages during a search to keep your answers and course selection. The app uses Meitei Mayek for Manipuri, Ol Chiki for Santali, Gurmukhi for Punjabi, and right-to-left layouts for Urdu, Kashmiri and Sindhi. The new translations are prototype drafts. Native-speaker review and tests with real learners are pending.
+
+To dictate, select the language in Wispr Flow too, if the installed version offers it. Read-aloud uses a matching voice installed on the device. Typing and tapping work independently of either speech service. The first use of a new language downloads its text pack, which the app caches for future offline use. [Wispr Flow language settings](https://docs.wisprflow.ai/articles/3191899797-Use-Flow-with-multiple-languages)
 
 ## Run locally
 
@@ -41,7 +49,9 @@ npm run bench
 
 The tests cover bilingual conversation turns, corrections, explicit consent to widen a search, selected courses, published entry rules, known minimum ages and qualification validity. The benchmark checks 24 hand-labelled profiles. It reports local lookup CPU time, batch timing and uncompressed shipped JavaScript bytes. These measurements cover a catalogue of three courses. Recorded speech recognition, whole-device battery use, centre availability and outcomes for real learners need separate measurements.
 
-On 27 November 2026, all 54 automated tests passed. An independently written set of 12 simulated conversations (40 learner turns) initially passed 8 scenarios. The four failures led to fixes for everyday Hindi sewing vocabulary, “a quarter of an hour”, a phone mentioned in passing, and time spent on homework being mistaken for commute time. The same 12 scenarios then passed. On Windows x64 with Node 24.16, 744,000 warmed catalogue lookups averaged about 1.3 microseconds of process CPU per lookup. The eight web assets totalled about 96 kB uncompressed, or 30 kB when each file was compressed with gzip. This excludes the separately installed Wispr Flow client and system voices.
+The multilingual build passed 121 automated tests on 27 November 2026, including guided decisions in every regional pack and independently written multilingual transcripts. Each of the 24 choices was also checked in a narrow browser viewport. The shared app assets are about 37 kB with per-file gzip compression. A regional language adds approximately 2.3–3.3 kB compressed on first selection. These figures exclude the installed Wispr Flow client and device voices.
+
+In the original English/Hindi regression suite, 8 of 12 simulated conversations passed before fixes and all 12 passed afterward. The fixes covered everyday Hindi sewing vocabulary, “a quarter of an hour”, a phone mentioned in passing, and homework time mistaken for commute time.
 
 ## Related projects consulted
 

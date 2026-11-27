@@ -1,4 +1,5 @@
 import { courses } from './catalogue.mjs';
+import { courseText, packFor, format } from './languages.mjs';
 
 const limit = document.getElementById('map-limit');
 const panel = document.getElementById('journey-map');
@@ -7,25 +8,28 @@ const offline = document.getElementById('offline-status');
 
 function connectionMessage() {
   offline.hidden = navigator.onLine;
-  offline.textContent = navigator.onLine ? '' : document.documentElement.lang === 'hi' ?
+  offline.textContent = navigator.onLine ? '' : packFor(document.documentElement.lang)?.ui.offline ?? (document.documentElement.lang === 'hi' ?
     'आप ऑफ़लाइन हैं। यहीं टाइप करके जारी रखें। Wispr Flow से बोलने के लिए इंटरनेट चाहिए।' :
-    'You are offline. Type to continue with the local course guide. Wispr Flow needs internet for dictation.';
+    'You are offline. Type to continue with the local course guide. Wispr Flow needs internet for dictation.');
 }
 
 function drawMap() {
-  const hi = document.documentElement.lang === 'hi';
+  const lang = document.documentElement.lang;
+  const hi = lang === 'hi';
+  const pack = packFor(lang);
+  const unit = ' ' + (pack?.ui.minutes ?? (hi ? 'मिनट' : 'min'));
   const minutes = Number(limit.value);
   panel.dataset.budget = String(minutes);
   let within = 0;
   for (const course of courses) {
     const tag = panel.querySelector('.p-' + course.id);
-    tag.querySelector('span').textContent = course.centre[hi ? 'hi' : 'en'];
-    tag.querySelector('small').textContent = course.minutes + (hi ? ' मिनट' : ' min');
+    tag.querySelector('span').textContent = courseText(course, lang).centre;
+    tag.querySelector('small').textContent = course.minutes + unit;
     if (course.minutes <= minutes) within++;
   }
-  for (const option of limit.options) option.textContent = option.value + (hi ? ' मिनट' : ' min');
-  count.textContent = hi ? 'समय सीमा में ' + within + ' केंद्र' :
-    within + (within === 1 ? ' centre' : ' centres') + ' within reach';
+  for (const option of limit.options) option.textContent = option.value + unit;
+  count.textContent = pack ? format(pack.ui.reachable, {count: within}) : hi ?
+    'समय सीमा में ' + within + ' केंद्र' : within + (within === 1 ? ' centre' : ' centres') + ' within reach';
   connectionMessage();
 }
 

@@ -1,9 +1,12 @@
 import { courses, getCourse, matchCourses, evaluateEntry, entryNeedsExperience } from './catalogue.mjs';
 
+import { hasLanguage, packFor } from './languages.mjs';
+import { parseRegional, regionalReply } from './guided-language.mjs';
+
 // Keep a turn serializable so a dropped connection or a page refresh can resume it.
 export function createSession(lang = 'en') {
   return {
-    lang: lang === 'hi' ? 'hi' : 'en', stage: 'ready', pending: null,
+    lang: hasLanguage(lang) ? lang : 'en', stage: 'ready', pending: null,
     profile: { interest: null, district: null, education: null, minutes: null, experience: null },
     matches: [], activeId: null, selectedId: null, previewId: null,
     experienceSkipped: false, lastReply: '', messages: []
@@ -19,21 +22,23 @@ const questions = {
   experience: ['Some courses have an entry route through work experience. How many years have you worked in this trade? You can say “none” or “skip”.', 'कुछ कोर्स में काम का अनुभव भी गिना जाता है। इस काम का कितने साल का अनुभव है? “कोई अनुभव नहीं” या “छोड़ें” भी कह सकते हैं।']
 };
 
-function reply(s, text) {
+function reply(s, text, intent = 'state') {
+  const pack = packFor(s.lang);
+  if (pack) text = regionalReply(s, pack, intent);
   s.lastReply = text;
   s.messages.push({ role: 'assistant', text });
   return s;
 }
 
-function ask(s, field, intro = '') {
+function ask(s, field, intro = '', intent = 'state') {
   s.stage = 'intake';
   s.pending = field;
-  return reply(s, [intro, say(s, ...questions[field])].filter(Boolean).join(' '));
+  return reply(s, [intro, say(s, ...questions[field])].filter(Boolean).join(' '), intent);
 }
 
 export function startSession(lang = 'en') {
   const s = createSession(lang);
-  return ask(s, 'interest', say(s, 'Namaste! Let’s find a course you can travel to.', 'नमस्ते! चलिए, ऐसा कोर्स ढूँढ़ें जहाँ रोज़ जाना आपके लिए ठीक हो।'));
+  return ask(s, 'interest', say(s, 'Namaste! Let’s find a course you can travel to.', 'नमस्ते! चलिए, ऐसा कोर्स ढूँढ़ें जहाँ रोज़ जाना आपके लिए ठीक हो।'), 'welcome');
 }
 
 const wordNumbers = {
@@ -267,7 +272,7 @@ function browsingCommand(s, t) {
   const visible = s.matches.map(getCourse).filter(Boolean);
   if (!visible.length) return null;
   if (/\b(?:seat|seats|enrol|enroll|enrollment|batch|vacancy|vacancies|admission date)\b|सीट|बैच|दाखिला कब|जगह है/u.test(t)) {
-    return reply(s, say(s, 'The centre needs to confirm batch dates, admission and available seats. Ask, “When does the next batch start, and is there a place?”', 'बैच की तारीख, दाखिले और खाली सीट की पुष्टि सेंटर करेगा। पूछें, “अगला बैच कब शुरू होगा और उसमें जगह है?”'));
+    return reply(s, say(s, 'The centre needs to confirm batch dates, admission and available seats. Ask, “When does the next batch start, and is there a place?”', 'बैच की तारीख, दाखिले और खाली सीट की पुष्टि सेंटर करेगा। पूछें, “अगला बैच कब शुरू होगा और उसमें जगह है?”'), 'batch');
   }
   if (compare.test(t)) {
     if (visible.length === 1) return reply(s, say(s, `There is one match at this limit. ${courseLine(s, visible[0])}`, `अभी एक ही विकल्प है। ${courseLine(s, visible[0])}`));
@@ -282,10 +287,10 @@ function browsingCommand(s, t) {
   }
   const named = courses.find(c => t.includes(c.id) || t.includes(normalise(c.centre.hi).split(' ')[0]));
   if (!choose.test(t) && !(named && (t === named.id || t === normalise(named.centre.en) || t === normalise(named.centre.hi) || s.pending === 'candidate-selection'))) return null;
-  if (/(?:don't|do not|not|नहीं|नही|nahin?)(?:\s|$)/u.test(t)) return reply(s, say(s, 'Which centre would you like to choose?', 'कौन-सा सेंटर चुनना चाहते हैं?'));
+  if (/(?:don't|do not|not|नहीं|नही|nahin?)(?:\s|$)/u.test(t)) return reply(s, say(s, 'Which centre would you like to choose?', 'कौन-सा सेंटर चुनना चाहते हैं?'), 'pick');
   if (named) return selectCourse(s, named.id);
   if (s.pending !== 'candidate-selection' && /(?:this one|this course|this option|choose it|यही|इसे|इसी|yahi)/u.test(t)) return selectCourse(s, s.activeId);
-  return reply(s, say(s, 'Please say the centre name so I select the right one.', 'सेंटर का नाम बोलें ताकि सही विकल्प चुना जाए।'));
+  return reply(s, say(s, 'Please say the centre name so I select the right one.', 'सेंटर का नाम बोलें ताकि सही विकल्प चुना जाए।'), 'pick');
 }
 
 function interpret(s, t) {
@@ -315,7 +320,8 @@ export function respond(previous, utterance) {
   const raw = String(utterance ?? '').trim();
   if (!raw) return previous;
   const s = { ...previous, profile: { ...previous.profile }, matches: [...previous.matches], messages: [...previous.messages, { role: 'user', text: raw }] };
-  const t = normalise(raw);
+  const pack = packFor(s.lang);
+  const t = normalise(pack ? parseRegional(raw, pack, s.pending, s.lang) : raw);
   if (/^(?:restart|start (?:again|over)|new search|नया सर्च|फिर से शुरू|दोबारा शुरू|नई खोज)/u.test(t)) return startSession(s.lang);
   if (/^(?:end|end call|stop|bye|finish|quit|बंद करें|बंद करो|समाप्त|अलविदा|बस इतना ही)$/u.test(t)) {
     s.stage = 'ended'; s.pending = null;
@@ -325,17 +331,12 @@ export function respond(previous, utterance) {
   const changeLang = /^(?:english|switch to english|speak english|in english|अंग्रेज़ी में(?: बात करें)?|इंग्लिश)$/u.test(t) ? 'en'
     : /^(?:hindi|switch to hindi|speak hindi|in hindi|hi[n]?di mein(?: baat karein)?|हिंदी|हिन्दी|हिंदी में(?: बात करें)?)$/u.test(t) ? 'hi' : null;
   if (changeLang) {
-    s.lang = changeLang;
-    if (s.stage === 'selected') return selectCourse(s, s.selectedId);
-    if (s.stage === 'results') return reply(s, courseLine(s, getCourse(s.activeId)));
-    if (s.stage === 'confirm') return reply(s, summary(s));
-    if (s.stage === 'no-match') return s.profile.district === 'Nalanda' ? results(s) : answerDistrictCheck(s, true);
-    return progress(s);
+    return switchLanguage(s, changeLang);
   }
   if (repeat.test(t)) {
     if (s.stage === 'selected') return selectCourse(s, s.selectedId);
     if (s.stage === 'results' && s.activeId) return reply(s, courseLine(s, getCourse(s.activeId)));
-    return reply(s, s.lastReply || say(s, ...questions.interest));
+    return reply(s, s.lastReply || say(s, ...questions.interest), 'repeat');
   }
   if (s.stage === 'results' || s.stage === 'selected') {
     const answer = browsingCommand(s, t);
@@ -349,7 +350,7 @@ export function respond(previous, utterance) {
   const { captured, uncertain } = interpret(s, t);
   if (captured || uncertain) {
     s.matches = []; s.activeId = null; s.selectedId = null; s.previewId = null;
-    if (uncertain) return ask(s, uncertain, say(s, 'Let’s check that detail.', 'यह बात एक बार साफ़ कर लें।'));
+    if (uncertain) return ask(s, uncertain, say(s, 'Let’s check that detail.', 'यह बात एक बार साफ़ कर लें।'), 'unclear');
     return progress(s, ['results', 'selected', 'no-match'].includes(previous.stage));
   }
   if (s.pending === 'district-check') {
@@ -358,22 +359,39 @@ export function respond(previous, utterance) {
   }
   if (s.stage === 'confirm') {
     if (affirmative.test(t)) return results(s);
-    if (negative.test(t)) return reply(s, say(s, 'Tell me the detail to change, for example, “I can travel 45 minutes”.', 'जो बदलना है वही बताएं। जैसे “पैंतालीस मिनट भी चलेंगे।”'));
+    if (negative.test(t)) return reply(s, say(s, 'Tell me the detail to change, for example, “I can travel 45 minutes”.', 'जो बदलना है वही बताएं। जैसे “पैंतालीस मिनट भी चलेंगे।”'), 'correct');
     return reply(s, summary(s));
   }
   if (s.previewId && s.stage === 'no-match' && (affirmative.test(t) || /preview|सुनाओ|सुनाइए/u.test(t))) {
     const c = getCourse(s.previewId);
-    if (s.pending === 'widen') { s.profile.minutes = c.minutes; return results(s); }
+    if (s.pending === 'widen' || pack) { s.profile.minutes = c.minutes; return results(s); }
     s.pending = 'widen';
     return reply(s, courseLine(s, c) + say(s, ` Your limit is still ${s.profile.minutes} minutes. Change it to ${c.minutes} minutes?`, ` आपकी सीमा अभी ${s.profile.minutes} मिनट है। इसे ${c.minutes} मिनट करें?`));
   }
   if (s.previewId && negative.test(t)) {
     s.pending = 'preview';
-    return reply(s, say(s, 'I kept your travel limit. You can change a preference or say “end”.', 'आपकी समय सीमा वही रखी है। कोई पसंद बदलें या “बंद करें” कहें।'));
+    return reply(s, say(s, 'I kept your travel limit. You can change a preference or say “end”.', 'आपकी समय सीमा वही रखी है। कोई पसंद बदलें या “बंद करें” कहें।'), 'kept');
   }
   if (s.stage === 'results' || s.stage === 'selected') return reply(s, say(s, 'You can say “repeat”, “next”, “compare”, “choose this one”, or change your skill or travel time.', '“दोहराइए”, “अगला”, “दोनों में फ़र्क”, “यही चुनना है” कहें या काम या समय बदलें।'));
   if (s.stage === 'no-match') return reply(s, say(s, 'Tell me a new skill, district or travel limit, or say “end”.', 'दूसरा काम, ज़िला या सफ़र का समय बताएं, या “बंद करें” कहें।'));
   if (s.pending === 'interest') return ask(s, 'interest', say(s, 'The pilot covers two trades.', 'इस डेमो में दो तरह के काम हैं।'));
-  if (s.pending && questions[s.pending]) return ask(s, s.pending, say(s, 'I didn’t catch that.', 'यह जवाब साफ़ नहीं आया।'));
+  if (s.pending && questions[s.pending]) return ask(s, s.pending, say(s, 'I didn’t catch that.', 'यह जवाब साफ़ नहीं आया।'), 'unclear');
+  return progress(s);
+}
+export function switchLanguage(previous, code) {
+  if (!hasLanguage(code)) return previous;
+  const s = { ...previous, lang: code, messages: [...previous.messages] };
+  if (s.stage === 'ended') return reply(s, say(s, 'Your call has ended.', 'बातचीत पूरी हुई।'));
+  if (s.stage === 'selected') return selectCourse(s, s.selectedId);
+  if (s.stage === 'confirm') return reply(s, summary(s));
+  if (s.stage === 'results') {
+    const ids = s.pending === 'candidate-selection' ? s.matches : [s.activeId];
+    return reply(s, ids.map(id => courseLine(s, getCourse(id))).join(' '));
+  }
+  if (s.stage === 'no-match' && s.pending === 'widen' && s.previewId) {
+    const c = getCourse(s.previewId);
+    return reply(s, courseLine(s, c) + say(s, ` Change your limit to ${c.minutes} minutes?`, ` अपनी सीमा ${c.minutes} मिनट करें?`));
+  }
+  if (s.stage === 'no-match') return s.profile.district === 'Nalanda' ? results(s) : answerDistrictCheck(s, true);
   return progress(s);
 }

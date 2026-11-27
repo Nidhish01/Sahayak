@@ -75,9 +75,15 @@ function measureJavascript() {
   const files = paths.sort().map(path => ({
     file: relative(project, path).replaceAll('\\', '/'), bytes: readFileSync(path).length,
   }));
+  const languagePacks = files.filter(item => item.file.includes('/locales/'));
+  const onDemandBytes = languagePacks.reduce((sum, item) => sum + item.bytes, 0);
+  const bytes = files.reduce((sum, item) => sum + item.bytes, 0);
   return {
     measured: built ? 'Local JavaScript files in dist' : 'Local app modules and service worker; build output unavailable',
-    bytes: files.reduce((sum, item) => sum + item.bytes, 0),
+    bytes,
+    coreJavascriptBytes: bytes - onDemandBytes,
+    onDemandLanguageBytes: onDemandBytes,
+    languagePackCount: languagePacks.length,
     files,
   };
 }

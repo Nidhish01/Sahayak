@@ -24,52 +24,51 @@
         <button
           id="how-open"
           class="text-btn"
-          data-en="How to use Raahi"
+          data-i18n="how" data-en="How to use Raahi"
           data-hi="राही कैसे चलाएँ"
         >
           How to use Raahi
         </button>
-        <div class="langs" aria-label="Language">
-          <button data-lang="en" lang="en">English</button
-          ><button data-lang="hi" lang="hi">हिन्दी</button>
-        </div>
+        <label class="language-control" for="language-choice"><span aria-hidden="true">अ / A</span><span id="language-label">Language</span>
+          <select id="language-choice" aria-labelledby="language-label"></select></label>
       </nav>
     </header>
+    <p id="language-status" class="wrap field-hint" role="status" hidden></p>
     <main id="main">
       <div id="landing">
         <section class="hero wrap" aria-labelledby="hero-title">
           <div class="hero-copy">
             <div class="location">
               <i class="locator" aria-hidden="true"></i
-              ><span data-en="Nalanda, Bihar" data-hi="नालंदा, बिहार"
+              ><span data-i18n="@district" data-en="Nalanda, Bihar" data-hi="नालंदा, बिहार"
                 >Nalanda, Bihar</span
               >
             </div>
             <h1 id="hero-title">
-              <span data-en="Learn a skill." data-hi="हुनर सीखें।"
+              <span data-i18n="hero" data-en="Learn a skill." data-hi="हुनर सीखें।"
                 >Learn a skill.</span
-              ><em data-en="Stay close to home." data-hi="घर के पास।"
+              ><em data-i18n="@heroEnd" data-en="Stay close to home." data-hi="घर के पास।"
                 >Stay close to home.</em
               >
             </h1>
             <p
               class="lede"
-              data-en="What would you like to learn, and how far can you go? Tell Raahi in Hindi, English or a mix. Find a course that fits your day."
-              data-hi="क्या सीखना है और कितनी दूर जा सकते हैं? राही को हिन्दी, अंग्रेज़ी या दोनों मिलाकर बताइए। अपने दिन के हिसाब से कोर्स चुनिए।"
+              data-i18n="tagline" data-en="What would you like to learn, and how far can you go? Speak or type in the language you choose. Find a course that fits your day."
+              data-hi="क्या सीखना है और कितनी दूर जा सकते हैं? अपनी चुनी हुई भाषा में बोलें या लिखें। अपने दिन के हिसाब से कोर्स चुनिए।"
             >
-              What would you like to learn, and how far can you go? Tell Raahi
-              in Hindi, English or a mix. Find a course that fits your day.
+              What would you like to learn, and how far can you go? Speak or
+              type in the language you choose. Find a course that fits your day.
             </p>
             <div class="actions">
               <button class="primary" data-start>
                 <i class="soundwave" aria-hidden="true"></i
-                ><span data-en="Start a conversation" data-hi="बात शुरू करें"
+                ><span data-i18n="start" data-en="Start a conversation" data-hi="बात शुरू करें"
                   >Start a conversation</span
                 ></button
               ><a
                 class="secondary"
                 href="#catalogue"
-                data-en="Browse courses"
+                data-i18n="browse" data-en="Browse courses"
                 data-hi="कोर्स देखें"
                 >Browse courses</a
               >
@@ -79,10 +78,10 @@
             <div class="map-head">
               <strong
                 id="map-title"
-                data-en="Around your village"
+                data-i18n="around" data-en="Around your village"
                 data-hi="आपके गाँव के आस-पास"
                 >Around your village</strong
-              ><span data-en="Example journeys" data-hi="सफ़र के उदाहरण"
+              ><span data-i18n="examples" data-en="Example journeys" data-hi="सफ़र के उदाहरण"
                 >Example journeys</span
               >
             </div>
@@ -170,7 +169,7 @@
               </svg>
               <span class="village map-tag"
                 ><b aria-hidden="true">⌂</b
-                ><span data-en="Your village" data-hi="आपका गाँव"
+                ><span data-i18n="@home" data-en="Your village" data-hi="आपका गाँव"
                   >Your village</span
                 ></span
               >
@@ -187,7 +186,7 @@
             <div class="map-controls">
               <label
                 for="map-limit"
-                data-en="One-way limit"
+                data-i18n="limit" data-en="One-way limit"
                 data-hi="एक तरफ़ का समय"
                 >One-way limit</label
               ><select id="map-limit">
@@ -204,20 +203,20 @@
               <div>
                 <p
                   class="kicker"
-                  data-en="Course guide"
+                  data-i18n="guide" data-en="Course guide"
                   data-hi="कोर्स मार्गदर्शिका"
                 >
                   Course guide
                 </p>
                 <h2
-                  data-en="Explore the training options"
+                  data-i18n="options" data-en="Explore the training options"
                   data-hi="कोर्स के विकल्प देखें"
                 >
                   Explore the training options
                 </h2>
               </div>
               <p
-                data-en="Qualifications come from the National Qualifications Register. Centres and travel times are examples."
+                data-i18n="dataNote" data-en="Qualifications come from the National Qualifications Register. Centres and travel times are examples."
                 data-hi="योग्यताएँ राष्ट्रीय योग्यता रजिस्टर से हैं। केंद्र और आने-जाने का समय उदाहरण हैं।"
               >
                 Qualifications come from the National Qualifications Register.
@@ -236,12 +235,12 @@
       >
         <div class="session-heading">
           <div>
-            <p class="kicker" data-en="Raahi · Nalanda" data-hi="राही · नालंदा">
+            <p class="kicker" data-i18n="@district" data-en="Raahi · Nalanda" data-hi="राही · नालंदा">
               Raahi · Nalanda
             </p>
             <h1
               id="session-title"
-              data-en="Your course guide"
+              data-i18n="chat" data-en="Your course guide"
               data-hi="आपकी कोर्स मार्गदर्शिका"
             >
               Your course guide
@@ -250,7 +249,7 @@
           <button
             id="restart"
             class="small-btn"
-            data-en="Start over"
+            data-i18n="restart" data-en="Start over"
             data-hi="फिर से शुरू करें"
           >
             Start over
@@ -259,14 +258,14 @@
         <div class="session-grid">
           <div class="talk">
             <div class="talk-head">
-              <strong data-en="Conversation" data-hi="बातचीत"
+              <strong data-i18n="conversation" data-en="Conversation" data-hi="बातचीत"
                 >Conversation</strong
               >
               <div>
                 <button
                   class="small-btn"
                   id="replay"
-                  data-en="Replay"
+                  data-i18n="replay" data-en="Replay"
                   data-hi="फिर सुनें"
                 >
                   Replay
@@ -274,7 +273,7 @@
                 <button
                   class="small-btn"
                   id="voice-toggle"
-                  data-en="Read aloud"
+                  data-i18n="soundOn" data-en="Read aloud"
                   data-hi="बोलकर सुनाएँ"
                 >
                   Read aloud
@@ -287,13 +286,14 @@
               aria-live="polite"
               aria-relevant="additions"
             ></div>
+            <div id="quick-replies" class="quick-replies" hidden></div>
             <form id="reply-form">
-              <label for="reply" data-en="Your reply" data-hi="आपका जवाब"
+              <label for="reply" data-i18n="reply" data-en="Your reply" data-hi="आपका जवाब"
                 >Your reply</label
               >
               <p
                 class="field-hint"
-                data-en="Tap the field, then dictate with your Wispr Flow shortcut or Android bubble. You can also type."
+                data-i18n="dictateHint" data-en="Tap the field, then dictate with your Wispr Flow shortcut or Android bubble. You can also type."
                 data-hi="इस खाने पर टैप करें, फिर Wispr Flow के शॉर्टकट या Android बबल से बोलें। आप टाइप भी कर सकते हैं।"
               >
                 Tap the field, then dictate with your Wispr Flow shortcut or
@@ -316,7 +316,7 @@
                   id="send"
                   class="primary"
                   type="submit"
-                  data-en="Send"
+                  data-i18n="send" data-en="Send"
                   data-hi="भेजें"
                 >
                   Send
@@ -324,7 +324,7 @@
               </div>
               <label class="check-label"
                 ><input type="checkbox" id="dictation" /><span
-                  data-en="Send dictated phrases automatically"
+                  data-i18n="autoSend" data-en="Send dictated phrases automatically"
                   data-hi="बोले हुए वाक्य अपने आप भेजें"
                   >Send dictated phrases automatically</span
                 ></label
@@ -333,7 +333,7 @@
             </form>
           </div>
           <aside class="details">
-            <h2 data-en="Your preferences" data-hi="आपकी पसंद">
+            <h2 data-i18n="preferences" data-en="Your preferences" data-hi="आपकी पसंद">
               Your preferences
             </h2>
             <div id="profile"></div>
@@ -348,7 +348,7 @@
         href="https://kaushalverse.ncvet.gov.in/homepage/repository"
         target="_blank"
         rel="noopener"
-        data-en="National Qualifications Register"
+        data-i18n="source" data-en="National Qualifications Register"
         data-hi="राष्ट्रीय योग्यता रजिस्टर"
         >National Qualifications Register</a
       >
@@ -357,32 +357,32 @@
       <button
         class="dialog-close small-btn"
         id="how-close"
-        data-en="Close"
+        data-i18n="close" data-en="Close"
         data-hi="बंद करें"
       >
         Close
       </button>
       <p class="kicker">Raahi / राही</p>
-      <h2 id="how-title" data-en="How to use Raahi" data-hi="राही कैसे चलाएँ">
+      <h2 id="how-title" data-i18n="how" data-en="How to use Raahi" data-hi="राही कैसे चलाएँ">
         How to use Raahi
       </h2>
       <ol>
         <li
-          data-en="Start a conversation. Tell Raahi what you want to learn, your district, your schooling and how long you can travel each way."
+          data-i18n="@how1" data-en="Start a conversation. Tell Raahi what you want to learn, your district, your schooling and how long you can travel each way."
           data-hi="बात शुरू करें। अपना ज़िला, पढ़ाई, पसंद का हुनर और एक तरफ़ का सफ़र बताइए।"
         >
           Start a conversation. Tell Raahi what you want to learn, your
           district, your schooling and how long you can travel each way.
         </li>
         <li
-          data-en="Tap Your reply and dictate with the installed Wispr Flow app. Review the words and send. Say a correction whenever you need to."
+          data-i18n="dictateHint" data-en="Tap Your reply and dictate with the installed Wispr Flow app. Review the words and send. Say a correction whenever you need to."
           data-hi="आपका जवाब पर टैप करें और Wispr Flow से बोलें। शब्द जाँचकर भेजें। ज़रूरत हो तो सुधार बताइए।"
         >
           Tap Your reply and dictate with the installed Wispr Flow app. Review
           the words and send. Say a correction whenever you need to.
         </li>
         <li
-          data-en="Compare your options and pick one. Before travelling, ask a real centre about its next batch, entry requirements and available seats."
+          data-i18n="@how3" data-en="Compare your options and pick one. Before travelling, ask a real centre about its next batch, entry requirements and available seats."
           data-hi="विकल्पों की तुलना करें और एक चुनें। जाने से पहले असली केंद्र से अगला बैच, प्रवेश की शर्तें और सीट की जानकारी पूछें।"
         >
           Compare your options and pick one. Before travelling, ask a real
