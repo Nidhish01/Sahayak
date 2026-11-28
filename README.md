@@ -1,64 +1,112 @@
-# Raahi / राही
+# Haqdaar.ai
 
-Raahi helps a learner in Nalanda, Bihar answer a practical question. **“Where can I learn silai and still get home on time?”** A short conversation turns a skill, schooling and a one-way travel limit into a shortlist using published entry routes. Choose a language in the page header to begin. This is the Raahi project for the Wispr Flow Build for Bharat challenge, hosted in the Sahayak repository.
+**A multimodal, deterministic eligibility matcher for Indian government welfare schemes.**
 
-## Languages and voice
+*Haqdaar* (हक़दार) means "one who is rightfully entitled". A citizen speaks or types their
+situation once; the words land in an editable form; a PostgreSQL/JSONB rules engine (not a
+language model) decides which of the **4,700+ central and state schemes on myscheme.gov.in**
+they qualify for, and shows the reason for every match.
 
-The picker offers all 22 languages in India's Eighth Schedule, plus Bhojpuri and English. The choices are Assamese, Bengali, Bhojpuri, Bodo, Dogri, English, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu and Urdu. India also has languages outside this list. [Eighth Schedule language list](https://www.mha.gov.in/web/sites/default/files/2022-10/LanguagesintheEighthSchedule%5B1%5D.pdf)
+Built for SatHack 2026 by Apurv, Dibyanshu Samal, Shiven Bansal and Somraj Singha,
+Thapar Institute of Engineering and Technology, Patiala.
 
-English and Hindi support the original free-form interview, including Hinglish. The other 22 choices offer a guided interview with local course descriptions, common terms and numerals, and one-tap replies. Change languages during a search to keep your answers and course selection. The app uses Meitei Mayek for Manipuri, Ol Chiki for Santali, Gurmukhi for Punjabi, and right-to-left layouts for Urdu, Kashmiri and Sindhi. The new translations are prototype drafts. Native-speaker review and tests with real learners are pending.
+## Layout
 
-To dictate, select the language in Wispr Flow too, if the installed version offers it. Read-aloud uses a matching voice installed on the device. Typing and tapping work independently of either speech service. The first use of a new language downloads its text pack, which the app caches for future offline use. [Wispr Flow language settings](https://docs.wisprflow.ai/articles/3191899797-Use-Flow-with-multiple-languages)
+    apps/
+      api/           NestJS API: myscheme.gov.in scraper, rule normaliser, voice/text
+                     extraction (Sarvam AI + Groq Llama 3), deterministic matcher, admin API
+        db/migrations/   schema + the SQL matching engine (haqdaar_eval / haqdaar_match)
+        tests/           unit tests + SQL engine integration tests
+      caller-site/   Next.js 16: the citizen website (check eligibility, browse schemes)
+      web/           Next.js 14: the curator console (runs, review queue, match audit)
+    data/myscheme/raw/   scrape cache (git-ignored; rebuilt by `npm run scrape`)
+    docs/                requirements, design, development, testing, operations,
+                         reports and presentations (see docs/README.md)
+    scripts/dev/         one-click run.bat / stop.bat (database, apps and phone line)
 
-## Run locally
+| What | Where |
+|---|---|
+| Citizen site | http://localhost:3001 |
+| Curator console | http://localhost:3000 (sign in with `ADMIN_ACCESS_CODE`) |
+| API | http://localhost:4000/api (health: `/api/health`) |
 
-Use Node.js 20 or later. The app has no package dependencies. From the repository root run:
+## Quick start (Windows)
 
-~~~sh
-npm start
-~~~
+Prerequisites: Node 24, pnpm, and PostgreSQL 16 (local install, or Docker Desktop).
 
-Open **http://127.0.0.1:4173/**. To publish the web app on a static host, run `npm run build` and serve the generated `dist/` directory over HTTPS. The app supports hosting under a subdirectory.
+1. `copy .env.example .env` and fill in `HAQDAAR_DATABASE_URL`, `ADMIN_ACCESS_CODE`,
+   `SARVAM_API_KEY` (voice) and `GROQ_API_KEY` (free at <https://console.groq.com/keys>).
+   Without the AI keys everything still works: voice is disabled and free text is parsed by
+   deterministic keyword rules.
+   The database must be UTF-8 (`createdb -E UTF8 -T template0 haqdaar`, or use Docker below).
+2. Build the corpus (about an hour of polite requests the first time; resumable):
 
-## Try one journey
+   ```
+   cd apps\api
+   npm install
+   npm run build
+   npm run scrape
+   npm run ingest
+   ```
+3. `run.bat` from the repo root starts the API (:4000), the citizen site (:3001) and the
+   curator console (:3000).
 
-1. Start a conversation and tap **Your reply**. With Wispr Flow installed, hold the Android Flow bubble or use your configured desktop shortcut. Release, review the transcript and send it. For a voice-led walkthrough, enable **Send dictated phrases automatically** before dictating. Ordinary typing and the Send button are always available. [Wispr Flow Android instructions](https://docs.wisprflow.ai/articles/5906198129-starting-your-first-dictation-on-android)
-2. Say “I live in Nalanda, I passed class ten, I want to learn silai.” When asked about the journey, say “आधा घंटा”. Confirm the profile. Gulmohar’s 20-minute tailoring course fits.
-3. Say “Actually, I can travel forty-five minutes.” Palash appears too. Say “दोनों में क्या फ़र्क है?” and hear how sportswear stitching differs from garment tailoring. Say “Choose Gulmohar.” Replay the choice or use **Save course note** to take the course details and questions with you.
-4. Try a ten-minute limit. Raahi asks before widening the search. Try an unclear district, a lower school class or a different trade to hear its follow-up questions. Speech playback uses a voice available on the device.
+Using Docker for Postgres instead: `docker compose up -d` gives a UTF-8 `haqdaar` database at
+`postgresql://postgres:postgres@localhost:5432/haqdaar`.
 
-## Data a learner can check
+## How a match works
 
-| Qualification | NSQF level | Example centre | Example one-way journey |
-| --- | --- | --- | --- |
-| [Tailor](https://nqr.gov.in/qualifications/12893) | 2.5 | Gulmohar | 20 min |
-| [Sportswear Maker](https://nqr.gov.in/qualifications/13164) | 3 | Palash | 40 min |
-| [Repair and Maintenance Assistant “Smart Phones”](https://nqr.gov.in/qualifications/11654) | 3 | Neem | 15 min |
+1. **Input**: the citizen types into the form, or records their voice. Sarvam AI transcribes
+   it; Groq-hosted Llama 3 turns the transcript into fixed JSON fields, validated field by
+   field. The transcript stays editable and every field is shown before anything is decided.
+2. **Matching**: `POST /api/match` normalises the profile and calls `haqdaar_match(profile)`,
+   a pure SQL function over each scheme's JSONB rules. No model is called. The same profile
+   against the same corpus version always returns the same list, and each match is logged.
+3. **Results**: every scheme comes back with the conditions the citizen satisfied, anything
+   they still need to confirm, and a link to the official page.
 
-The catalogue records official titles, entry routes, minimum ages, validity dates and links to the qualification files. For Sportswear Maker, the register and its attachment give different experience thresholds in some routes. Those cases need centre confirmation. Centres and journey times in this prototype are fictional. A learner should confirm the actual address, journey, fees, documents, next batch and available seats with a real provider. [National Qualifications Register catalogue](https://kaushalverse.ncvet.gov.in/homepage/repository)
+## Where the rules come from
 
-## Resources and verification
+The scraper reads the same public JSON API the myscheme.gov.in website uses:
 
-Course matching, transcript interpretation and the map run in the browser. They make zero inference or map-service calls per turn. The UI uses system fonts and a schematic drawn in the page. A service worker caches the application after the first successful load. With the app cached, typing, comparison and selection work during a connection loss. The conversation stays in the current browser tab across refreshes. Wispr Flow needs connectivity for transcription. Voice quality, data use and account limits depend on the installed service. [Wispr Flow connection requirements](https://docs.wisprflow.ai/articles/2772472373-what-is-flow)
+- the scheme listing (name, level, states, categories),
+- the portal's own eligibility tags (gender, caste, residence, marital status, occupation,
+  employment, disability, BPL, minority, student…), recovered by querying each filter value,
+- exact age and disability-percentage limits, recovered by probing the portal's range filter,
+- each scheme's page and documents list.
 
-~~~sh
-npm test
-npm run build
-npm run bench
-~~~
+The normaliser turns tags into hard rules and parses income ceilings from the eligibility text
+with regular expressions. Anything it cannot normalise is flagged for the curator (FR-08).
 
-The tests cover bilingual conversation turns, corrections, explicit consent to widen a search, selected courses, published entry rules, known minimum ages and qualification validity. The benchmark checks 24 hand-labelled profiles. It reports local lookup CPU time, batch timing and uncompressed shipped JavaScript bytes. These measurements cover a catalogue of three courses. Recorded speech recognition, whole-device battery use, centre availability and outcomes for real learners need separate measurements.
+## Tests
 
-The multilingual build passed 121 automated tests on 27 November 2026, including guided decisions in every regional pack and independently written multilingual transcripts. Each of the 24 choices was also checked in a narrow browser viewport. The shared app assets are about 37 kB with per-file gzip compression. A regional language adds approximately 2.3–3.3 kB compressed on first selection. These figures exclude the installed Wispr Flow client and device voices.
+    cd apps\api
+    npm test
 
-In the original English/Hindi regression suite, 8 of 12 simulated conversations passed before fixes and all 12 passed afterward. The fixes covered everyday Hindi sewing vocabulary, “a quarter of an hour”, a phone mentioned in passing, and homework time mistaken for commute time.
+Unit tests cover text parsing, range recovery, normalisation, profile handling, the rule
+extractor and ranking; integration tests run the real SQL engine in a throwaway schema.
 
-## Related projects consulted
+## Data honesty
 
-| Project | What informed this build |
-| --- | --- |
-| [Saksham](https://github.com/vaish1409/saksham-serpapi) | Its profile read-back and reasons for a match suit a voice interview. Raahi asks explicitly before widening a commute and stores the course decision in the tab. |
-| [SAMVAAD](https://github.com/joshuaglazer-ai/Samvaad-) | Its separation of verified and simulated data informed our centre labels. Each Raahi result also links to the relevant official qualification and explains uncertain entry rules. |
-| [Sahayak by hpl99](https://github.com/hpl99/Sahayak) | It combines profile matching with local speech models and reports an initial model download of about 2 GB. Raahi delegates dictation to an installed Wispr Flow client and ships no speech model with the web app. This trades offline dictation for a smaller app download. |
+Results are informational: the authority running each scheme makes the final decision.
+Haqdaar.ai is a student project and is not affiliated with the Government of India. The match
+log stores only the profile fields used for matching: no names, phone numbers, audio or
+transcripts.
 
-Written from scratch. These repositories served as design references. The benchmark measures this implementation on its own workload.
+## Documentation and project organization
+
+Start with the [documentation index](docs/README.md) or [local setup](docs/development/setup.md).
+
+- [Repository map and placement rules](docs/development/repository.md)
+- [Architecture](docs/design/architecture.md) and [design decisions](docs/design/decisions.md)
+- [API contract](docs/design/api.md)
+- [Testing and verification](docs/testing/testing.md)
+- [Requirements traceability](docs/requirements/traceability.md)
+- [Operations and troubleshooting](docs/operations/README.md)
+- [Contribution workflow](CONTRIBUTING.md) and [security practices](SECURITY.md)
+- [Academic report](docs/reports/Haqdaar_ai_Mid_Sem_Report_LaTeX.pdf)
+
+`apps/` contains deployable applications, `assets/source/` contains original media,
+`data/` contains local corpus data, `scripts/` contains repository tooling, and
+`docs/` contains engineering documentation. Framework configuration and lockfiles
+stay beside the application that owns them. Root launchers remain convenient entry points.
